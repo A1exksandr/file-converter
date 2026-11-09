@@ -1,39 +1,36 @@
 package com.alexender.fileconverter
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
-import com.google.android.material.card.MaterialCardView
+import androidx.navigation.fragment.NavHostFragment
+import androidx.navigation.ui.setupWithNavController
+import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainActivity : AppCompatActivity() {
 
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(
+        savedInstanceState: Bundle?
+    ) {
         super.onCreate(savedInstanceState)
 
         setContentView(R.layout.activity_main)
 
-        val imageToPdfCard =
-            findViewById<MaterialCardView>(R.id.imageToPdfCard)
+        val navHostFragment =
+            supportFragmentManager
+                .findFragmentById(
+                    R.id.navHostFragment
+                ) as NavHostFragment
 
-        val pdfToImagesCard =
-            findViewById<MaterialCardView>(R.id.pdfToImagesCard)
+        val navController =
+            navHostFragment.navController
 
-        imageToPdfCard.setOnClickListener {
-            startActivity(
-                Intent(
-                    this,
-                    ImageToPdfActivity::class.java
-                )
+        val bottomNavigation =
+            findViewById<BottomNavigationView>(
+                R.id.bottomNavigation
             )
-        }
 
-        pdfToImagesCard.setOnClickListener {
-            startActivity(
-                Intent(
-                    this,
-                    PdfToImagesActivity::class.java
-                )
-            )
-        }
+        bottomNavigation.setupWithNavController(
+            navController
+        )
     }
 }

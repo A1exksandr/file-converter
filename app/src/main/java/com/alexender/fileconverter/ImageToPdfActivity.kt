@@ -39,6 +39,7 @@ import com.alexender.fileconverter.viewmodel.ImageToPdfViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.google.android.material.appbar.MaterialToolbar
 
 class ImageToPdfActivity : AppCompatActivity() {
 
@@ -121,6 +122,11 @@ class ImageToPdfActivity : AppCompatActivity() {
         )
 
         createNotificationChannel()
+
+        val toolbar =
+            findViewById<MaterialToolbar>(R.id.toolbar)
+
+        toolbar.setNavigationOnClickListener { finish() }
 
         selectImagesButton =
             findViewById(

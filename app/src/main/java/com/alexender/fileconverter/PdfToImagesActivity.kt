@@ -19,6 +19,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.appbar.MaterialToolbar
 
 class PdfToImagesActivity : AppCompatActivity() {
 
@@ -48,6 +49,11 @@ class PdfToImagesActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         setContentView(R.layout.activity_pdf_to_images)
+
+        val toolbar =
+            findViewById<MaterialToolbar>(R.id.toolbar)
+
+        toolbar.setNavigationOnClickListener { finish() }
 
         selectedPdfText =
             findViewById(
