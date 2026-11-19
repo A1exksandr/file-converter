@@ -5,16 +5,16 @@
     <item
         android:id="@+id/conversionsFragment"
         android:icon="@android:drawable/ic_menu_manage"
-        android:title="Преобразования" />
+        android:title="@string/nav_conversions" />
 
     <item
         android:id="@+id/historyFragment"
         android:icon="@android:drawable/ic_menu_recent_history"
-        android:title="История" />
+        android:title="@string/nav_history" />
 
     <item
         android:id="@+id/settingsFragment"
         android:icon="@android:drawable/ic_menu_preferences"
-        android:title="Настройки" />
+        android:title="@string/nav_settings" />
 
 </menu>

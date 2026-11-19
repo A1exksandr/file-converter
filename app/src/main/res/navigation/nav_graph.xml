@@ -9,16 +9,16 @@
     <fragment
         android:id="@+id/conversionsFragment"
         android:name="com.alexender.fileconverter.fragments.ConversionsFragment"
-        android:label="Преобразования" />
+        android:label="@string/nav_conversions" />
 
     <fragment
         android:id="@+id/historyFragment"
         android:name="com.alexender.fileconverter.fragments.HistoryFragment"
-        android:label="История" />
+        android:label="@string/nav_history" />
 
     <fragment
         android:id="@+id/settingsFragment"
         android:name="com.alexender.fileconverter.fragments.SettingsFragment"
-        android:label="Настройки" />
+        android:label="@string/nav_settings" />
 
 </navigation>

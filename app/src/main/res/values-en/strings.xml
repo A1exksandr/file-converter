@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<resources>
+
+    <string name="app_name">Convectorfiles</string>
+
+    <!-- Bottom navigation -->
+
+    <string name="nav_conversions">Conversions</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Conversions -->
+
+    <string name="conversions_subtitle">
+        Local file conversion
+    </string>
+
+    <string name="image_to_pdf">
+        Images → PDF
+    </string>
+
+    <string name="image_to_pdf_description">
+        Combine images into a PDF
+    </string>
+
+    <string name="pdf_to_images">
+        PDF → Images
+    </string>
+
+    <string name="pdf_to_images_description">
+        Extract pages as PNG or JPEG
+    </string>
+
+    <!-- History -->
+
+    <string name="history_title">
+        Conversion history
+    </string>
+
+    <string name="coming_soon">
+        Coming soon
+    </string>
+
+    <!-- Settings -->
+
+    <string name="settings_title">
+        Settings
+    </string>
+
+    <string name="theme_title">
+        Theme
+    </string>
+
+    <string name="theme_description">
+        Choose the app appearance
+    </string>
+
+    <string name="theme_system">
+        System default
+    </string>
+
+    <string name="theme_light">
+        Light
+    </string>
+
+    <string name="theme_dark">
+        Dark
+    </string>
+
+    <string name="language_title">
+        Language
+    </string>
+
+    <string name="language_description">
+        App interface language
+    </string>
+
+    <string name="language_dialog_title">
+        App language
+    </string>
+
+    <string name="language_system">
+        System default
+    </string>
+
+    <string name="language_russian">
+        Русский
+    </string>
+
+    <string name="language_english">
+        English
+    </string>
+
+    <string name="cancel">
+        Cancel
+    </string>
+
+</resources>

@@ -1,7 +1,7 @@
 package com.alexender.fileconverter
 
-import android.annotation.SuppressLint
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -36,20 +36,46 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.alexender.fileconverter.model.SelectedImage
 import com.alexender.fileconverter.viewmodel.ImageToPdfViewModel
+import com.google.android.material.appbar.MaterialToolbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.google.android.material.appbar.MaterialToolbar
+import java.io.File
 
 class ImageToPdfActivity : AppCompatActivity() {
 
     companion object {
+        private const val PDF_CHANNEL_ID = "pdf_conversion"
+        private const val PDF_NOTIFICATION_ID = 1001
 
-        private const val PDF_CHANNEL_ID =
-            "pdf_conversion"
+        /*
+         * Берём немного меньше 10 МБ,
+         * чтобы не упереться ровно в лимит сервиса.
+         */
+        private const val TARGET_PDF_SIZE_BYTES =
+            9_500_000L
 
-        private const val PDF_NOTIFICATION_ID =
-            1001
+        private const val BALANCED_MAX_SIZE =
+            1800
+
+        private const val MAXIMUM_MAX_SIZE =
+            2500
+
+        /*
+         * Размеры, с которыми приложение будет
+         * последовательно пробовать собрать PDF
+         * в режиме "до 10 МБ".
+         */
+        private val SEND_MAX_SIZES =
+            listOf(
+                1800,
+                1600,
+                1400,
+                1200,
+                1000,
+                800,
+                650
+            )
     }
 
     private enum class PageOrientation {
@@ -58,12 +84,25 @@ class ImageToPdfActivity : AppCompatActivity() {
         LANDSCAPE
     }
 
+    private enum class PdfQualityMode {
+        SEND_10_MB,
+        BALANCED,
+        MAXIMUM
+    }
+
+    private data class PdfBuildResult(
+        val sizeBytes: Long,
+        val maxImageSize: Int,
+        val withinTarget: Boolean
+    )
+
     private lateinit var selectImagesButton: Button
     private lateinit var selectedImagesText: TextView
     private lateinit var pdfNameEditText: EditText
     private lateinit var createPdfButton: Button
 
     private lateinit var orientationRadioGroup: RadioGroup
+    private lateinit var qualityRadioGroup: RadioGroup
 
     private lateinit var progressContainer: View
     private lateinit var progressText: TextView
@@ -79,8 +118,8 @@ class ImageToPdfActivity : AppCompatActivity() {
             ActivityResultContracts.RequestPermission()
         ) {
             /*
-             * Если пользователь запретил уведомления,
-             * сама генерация PDF всё равно продолжится.
+             * Если уведомления запрещены,
+             * создание PDF всё равно продолжается.
              */
         }
 
@@ -107,14 +146,14 @@ class ImageToPdfActivity : AppCompatActivity() {
             )
         ) { uri ->
 
-            if (uri == null) {
-                return@registerForActivityResult
+            if (uri != null) {
+                createPdfInBackground(uri)
             }
-
-            createPdfInBackground(uri)
         }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(
+        savedInstanceState: Bundle?
+    ) {
         super.onCreate(savedInstanceState)
 
         setContentView(
@@ -124,9 +163,13 @@ class ImageToPdfActivity : AppCompatActivity() {
         createNotificationChannel()
 
         val toolbar =
-            findViewById<MaterialToolbar>(R.id.toolbar)
+            findViewById<MaterialToolbar>(
+                R.id.toolbar
+            )
 
-        toolbar.setNavigationOnClickListener { finish() }
+        toolbar.setNavigationOnClickListener {
+            finish()
+        }
 
         selectImagesButton =
             findViewById(
@@ -151,6 +194,11 @@ class ImageToPdfActivity : AppCompatActivity() {
         orientationRadioGroup =
             findViewById(
                 R.id.orientationRadioGroup
+            )
+
+        qualityRadioGroup =
+            findViewById(
+                R.id.qualityRadioGroup
             )
 
         progressContainer =
@@ -221,11 +269,18 @@ class ImageToPdfActivity : AppCompatActivity() {
         updateRecyclerViewHeight()
     }
 
+    /*
+     * ============================================================
+     * RECYCLER VIEW
+     * ============================================================
+     */
+
     private fun setupRecyclerView() {
 
         imageAdapter =
             ImageAdapter(
-                images = viewModel.selectedImages,
+                images =
+                    viewModel.selectedImages,
 
                 onDeleteClick = { position ->
 
@@ -350,6 +405,28 @@ class ImageToPdfActivity : AppCompatActivity() {
             itemCount > 4
     }
 
+    private fun updateImagesCount() {
+
+        selectedImagesText.text =
+            if (
+                viewModel.selectedImages.isEmpty()
+            ) {
+
+                "Изображения не выбраны"
+
+            } else {
+
+                "Выбрано изображений: " +
+                        viewModel.selectedImages.size
+            }
+    }
+
+    /*
+     * ============================================================
+     * НАСТРОЙКИ PDF
+     * ============================================================
+     */
+
     private fun getSelectedOrientation():
             PageOrientation {
 
@@ -369,28 +446,39 @@ class ImageToPdfActivity : AppCompatActivity() {
         }
     }
 
+    private fun getSelectedQualityMode():
+            PdfQualityMode {
+
+        return when (
+            qualityRadioGroup
+                .checkedRadioButtonId
+        ) {
+
+            R.id.qualityBalanced ->
+                PdfQualityMode.BALANCED
+
+            R.id.qualityMaximum ->
+                PdfQualityMode.MAXIMUM
+
+            else ->
+                PdfQualityMode.SEND_10_MB
+        }
+    }
+
     /*
-     * Декодирует большую фотографию
-     * в уменьшенном разрешении.
-     *
-     * Например:
-     *
-     * 4000x3000
-     * ↓
-     * 2000x1500
-     *
-     * Это значительно уменьшает расход RAM.
+     * ============================================================
+     * ЗАГРУЗКА И ПОВОРОТ ИЗОБРАЖЕНИЙ
+     * ============================================================
      */
+
     private fun decodeSampledBitmap(
         uri: Uri,
-        maxSize: Int = 2500
+        maxSize: Int
     ): Bitmap? {
 
         val boundsOptions =
             BitmapFactory.Options().apply {
-
-                inJustDecodeBounds =
-                    true
+                inJustDecodeBounds = true
             }
 
         contentResolver
@@ -417,13 +505,18 @@ class ImageToPdfActivity : AppCompatActivity() {
             return null
         }
 
+        /*
+         * Сначала грубо уменьшаем изображение
+         * средствами BitmapFactory.
+         */
         var sampleSize = 1
 
         while (
-            originalWidth / sampleSize > maxSize ||
-            originalHeight / sampleSize > maxSize
+            originalWidth / (sampleSize * 2) >=
+            maxSize ||
+            originalHeight / (sampleSize * 2) >=
+            maxSize
         ) {
-
             sampleSize *= 2
         }
 
@@ -437,17 +530,145 @@ class ImageToPdfActivity : AppCompatActivity() {
                     Bitmap.Config.ARGB_8888
             }
 
-        return contentResolver
-            .openInputStream(uri)
-            ?.use { input ->
+        val decodedBitmap =
+            contentResolver
+                .openInputStream(uri)
+                ?.use { input ->
 
-                BitmapFactory.decodeStream(
-                    input,
-                    null,
-                    decodeOptions
+                    BitmapFactory.decodeStream(
+                        input,
+                        null,
+                        decodeOptions
+                    )
+                }
+                ?: return null
+
+        val currentMax =
+            maxOf(
+                decodedBitmap.width,
+                decodedBitmap.height
+            )
+
+        /*
+         * Затем доводим размер точно до maxSize,
+         * если изображение всё ещё слишком большое.
+         */
+        if (currentMax <= maxSize) {
+            return decodedBitmap
+        }
+
+        val scale =
+            maxSize.toFloat() /
+                    currentMax.toFloat()
+
+        val scaledWidth =
+            (
+                    decodedBitmap.width *
+                            scale
+                    )
+                .toInt()
+                .coerceAtLeast(1)
+
+        val scaledHeight =
+            (
+                    decodedBitmap.height *
+                            scale
+                    )
+                .toInt()
+                .coerceAtLeast(1)
+
+        val scaledBitmap =
+            Bitmap.createScaledBitmap(
+                decodedBitmap,
+                scaledWidth,
+                scaledHeight,
+                true
+            )
+
+        if (
+            scaledBitmap !==
+            decodedBitmap
+        ) {
+            decodedBitmap.recycle()
+        }
+
+        return scaledBitmap
+    }
+
+    private fun loadBitmapWithCorrectOrientation(
+        uri: Uri,
+        manualRotation: Int,
+        maxSize: Int
+    ): Bitmap? {
+
+        val bitmap =
+            decodeSampledBitmap(
+                uri = uri,
+                maxSize = maxSize
+            )
+                ?: return null
+
+        val exifRotation =
+            try {
+
+                contentResolver
+                    .openInputStream(uri)
+                    ?.use { input ->
+
+                        ExifInterface(input)
+                            .rotationDegrees
+                    }
+                    ?: 0
+
+            } catch (_: Exception) {
+
+                0
+            }
+
+        val totalRotation =
+            (
+                    exifRotation +
+                            manualRotation
+                    ) % 360
+
+        if (totalRotation == 0) {
+            return bitmap
+        }
+
+        val matrix =
+            Matrix().apply {
+
+                postRotate(
+                    totalRotation.toFloat()
                 )
             }
+
+        val rotatedBitmap =
+            Bitmap.createBitmap(
+                bitmap,
+                0,
+                0,
+                bitmap.width,
+                bitmap.height,
+                matrix,
+                true
+            )
+
+        if (
+            rotatedBitmap !==
+            bitmap
+        ) {
+            bitmap.recycle()
+        }
+
+        return rotatedBitmap
     }
+
+    /*
+     * ============================================================
+     * ЗАПУСК СОЗДАНИЯ PDF
+     * ============================================================
+     */
 
     private fun createPdfInBackground(
         outputUri: Uri
@@ -463,6 +684,9 @@ class ImageToPdfActivity : AppCompatActivity() {
         val orientation =
             getSelectedOrientation()
 
+        val qualityMode =
+            getSelectedQualityMode()
+
         val total =
             imagesSnapshot.size
 
@@ -476,12 +700,7 @@ class ImageToPdfActivity : AppCompatActivity() {
             0
 
         progressText.text =
-            "Создание PDF: 0 / $total"
-
-        showProgressNotification(
-            current = 0,
-            total = total
-        )
+            "Подготовка PDF..."
 
         createPdfButton.isEnabled =
             false
@@ -489,40 +708,108 @@ class ImageToPdfActivity : AppCompatActivity() {
         selectImagesButton.isEnabled =
             false
 
+        showProgressNotification(
+            current = 0,
+            total = total,
+            stage = "Подготовка"
+        )
+
         lifecycleScope.launch {
 
             try {
 
-                createPdfFromImages(
-                    outputUri = outputUri,
-                    images = imagesSnapshot,
-                    orientation = orientation
-                ) { current ->
+                val result =
+                    createPdfForQuality(
+                        outputUri =
+                            outputUri,
 
-                    pdfProgressBar.progress =
-                        current
+                        images =
+                            imagesSnapshot,
+
+                        orientation =
+                            orientation,
+
+                        qualityMode =
+                            qualityMode,
+
+                        onStage = { stage ->
+
+                            pdfProgressBar.progress =
+                                0
+
+                            progressText.text =
+                                stage
+
+                            showProgressNotification(
+                                current = 0,
+                                total = total,
+                                stage = stage
+                            )
+                        },
+
+                        onProgress = { current ->
+
+                            pdfProgressBar.progress =
+                                current
+
+                            progressText.text =
+                                "Создание PDF: " +
+                                        "$current / $total"
+
+                            showProgressNotification(
+                                current = current,
+                                total = total,
+                                stage =
+                                    "Создание PDF"
+                            )
+                        }
+                    )
+
+                val sizeMb =
+                    result.sizeBytes /
+                            1024.0 /
+                            1024.0
+
+                val sizeText =
+                    String.format(
+                        "%.1f МБ",
+                        sizeMb
+                    )
+
+                if (
+                    qualityMode ==
+                    PdfQualityMode.SEND_10_MB &&
+                    !result.withinTarget
+                ) {
 
                     progressText.text =
-                        "Создание PDF: $current / $total"
+                        "PDF создан: $sizeText"
 
-                    showProgressNotification(
-                        current = current,
-                        total = total
-                    )
+                    Toast.makeText(
+                        this@ImageToPdfActivity,
+                        "PDF создан, но не удалось " +
+                                "уложить его в 10 МБ. " +
+                                "Размер: $sizeText",
+                        Toast.LENGTH_LONG
+                    ).show()
+
+                } else {
+
+                    progressText.text =
+                        "PDF создан: $sizeText"
+
+                    Toast.makeText(
+                        this@ImageToPdfActivity,
+                        "PDF успешно сохранён: " +
+                                sizeText,
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
 
-                progressText.text =
-                    "PDF создан: $total / $total"
-
                 showFinishedNotification(
-                    total
+                    total = total,
+                    sizeText = sizeText
                 )
-
-                Toast.makeText(
-                    this@ImageToPdfActivity,
-                    "PDF успешно сохранён",
-                    Toast.LENGTH_SHORT
-                ).show()
 
             } catch (e: Exception) {
 
@@ -530,7 +817,8 @@ class ImageToPdfActivity : AppCompatActivity() {
 
                 Toast.makeText(
                     this@ImageToPdfActivity,
-                    "Ошибка создания PDF: ${e.message}",
+                    "Ошибка создания PDF: " +
+                            "${e.message}",
                     Toast.LENGTH_LONG
                 ).show()
 
@@ -545,10 +833,241 @@ class ImageToPdfActivity : AppCompatActivity() {
         }
     }
 
-    private suspend fun createPdfFromImages(
+    /*
+     * ============================================================
+     * ВЫБОР КАЧЕСТВА
+     * ============================================================
+     */
+
+    private suspend fun createPdfForQuality(
         outputUri: Uri,
         images: List<SelectedImage>,
         orientation: PageOrientation,
+        qualityMode: PdfQualityMode,
+        onStage: (String) -> Unit,
+        onProgress: (Int) -> Unit
+    ): PdfBuildResult {
+
+        return when (qualityMode) {
+
+            PdfQualityMode.SEND_10_MB -> {
+
+                createPdfWithSizeLimit(
+                    outputUri = outputUri,
+                    images = images,
+                    orientation = orientation,
+                    onStage = onStage,
+                    onProgress = onProgress
+                )
+            }
+
+            PdfQualityMode.BALANCED -> {
+
+                onStage(
+                    "Создание PDF • баланс"
+                )
+
+                createPdfSinglePass(
+                    outputUri =
+                        outputUri,
+
+                    images =
+                        images,
+
+                    orientation =
+                        orientation,
+
+                    maxSize =
+                        BALANCED_MAX_SIZE,
+
+                    onProgress =
+                        onProgress
+                )
+            }
+
+            PdfQualityMode.MAXIMUM -> {
+
+                onStage(
+                    "Создание PDF • максимальное качество"
+                )
+
+                createPdfSinglePass(
+                    outputUri =
+                        outputUri,
+
+                    images =
+                        images,
+
+                    orientation =
+                        orientation,
+
+                    maxSize =
+                        MAXIMUM_MAX_SIZE,
+
+                    onProgress =
+                        onProgress
+                )
+            }
+        }
+    }
+
+    /*
+     * ============================================================
+     * РЕЖИМ ДО 10 МБ
+     * ============================================================
+     */
+
+    private suspend fun createPdfWithSizeLimit(
+        outputUri: Uri,
+        images: List<SelectedImage>,
+        orientation: PageOrientation,
+        onStage: (String) -> Unit,
+        onProgress: (Int) -> Unit
+    ): PdfBuildResult {
+
+        var lastResult:
+                PdfBuildResult? = null
+
+        for (
+        (index, maxSize)
+        in SEND_MAX_SIZES.withIndex()
+        ) {
+
+            onStage(
+                if (index == 0) {
+                    "Создание PDF • $maxSize px"
+                } else {
+                    "Оптимизация PDF • $maxSize px"
+                }
+            )
+
+            val tempFile =
+                File.createTempFile(
+                    "convectorfiles_",
+                    ".pdf",
+                    cacheDir
+                )
+
+            try {
+
+                generatePdfToFile(
+                    file = tempFile,
+                    images = images,
+                    orientation = orientation,
+                    maxSize = maxSize,
+                    onProgress = onProgress
+                )
+
+                val size =
+                    tempFile.length()
+
+                val withinTarget =
+                    size <=
+                            TARGET_PDF_SIZE_BYTES
+
+                lastResult =
+                    PdfBuildResult(
+                        sizeBytes = size,
+                        maxImageSize =
+                            maxSize,
+                        withinTarget =
+                            withinTarget
+                    )
+
+                /*
+                 * Если попали в лимит
+                 * или дошли до последнего качества —
+                 * сохраняем этот вариант.
+                 */
+                if (
+                    withinTarget ||
+                    index ==
+                    SEND_MAX_SIZES.lastIndex
+                ) {
+
+                    copyFileToOutput(
+                        tempFile,
+                        outputUri
+                    )
+
+                    return lastResult
+                }
+
+            } finally {
+
+                tempFile.delete()
+            }
+        }
+
+        throw IllegalStateException(
+            "Не удалось создать PDF"
+        )
+    }
+
+    /*
+     * ============================================================
+     * ОБЫЧНАЯ ГЕНЕРАЦИЯ PDF
+     * ============================================================
+     */
+
+    private suspend fun createPdfSinglePass(
+        outputUri: Uri,
+        images: List<SelectedImage>,
+        orientation: PageOrientation,
+        maxSize: Int,
+        onProgress: (Int) -> Unit
+    ): PdfBuildResult {
+
+        val tempFile =
+            File.createTempFile(
+                "convectorfiles_",
+                ".pdf",
+                cacheDir
+            )
+
+        try {
+
+            generatePdfToFile(
+                file = tempFile,
+                images = images,
+                orientation = orientation,
+                maxSize = maxSize,
+                onProgress = onProgress
+            )
+
+            val size =
+                tempFile.length()
+
+            copyFileToOutput(
+                tempFile,
+                outputUri
+            )
+
+            return PdfBuildResult(
+                sizeBytes = size,
+                maxImageSize = maxSize,
+                withinTarget =
+                    size <=
+                            TARGET_PDF_SIZE_BYTES
+            )
+
+        } finally {
+
+            tempFile.delete()
+        }
+    }
+
+    /*
+     * ============================================================
+     * ФИЗИЧЕСКОЕ СОЗДАНИЕ PDF
+     * ============================================================
+     */
+
+    private suspend fun generatePdfToFile(
+        file: File,
+        images: List<SelectedImage>,
+        orientation: PageOrientation,
+        maxSize: Int,
         onProgress: (Int) -> Unit
     ) {
 
@@ -564,7 +1083,10 @@ class ImageToPdfActivity : AppCompatActivity() {
                 var pageNumber = 1
                 var processedCount = 0
 
-                for (selectedImage in images) {
+                for (
+                selectedImage
+                in images
+                ) {
 
                     val bitmap =
                         loadBitmapWithCorrectOrientation(
@@ -572,11 +1094,16 @@ class ImageToPdfActivity : AppCompatActivity() {
                                 selectedImage.uri,
 
                             manualRotation =
-                                selectedImage.rotation
+                                selectedImage.rotation,
+
+                            maxSize =
+                                maxSize
                         )
                             ?: throw
                             IllegalStateException(
-                                "Не удалось прочитать изображение $pageNumber"
+                                "Не удалось прочитать " +
+                                        "изображение " +
+                                        "$pageNumber"
                             )
 
                     try {
@@ -627,11 +1154,14 @@ class ImageToPdfActivity : AppCompatActivity() {
                         }
 
                         val pageInfo =
-                            PdfDocument.PageInfo.Builder(
-                                pageWidth,
-                                pageHeight,
-                                pageNumber
-                            ).create()
+                            PdfDocument
+                                .PageInfo
+                                .Builder(
+                                    pageWidth,
+                                    pageHeight,
+                                    pageNumber
+                                )
+                                .create()
 
                         val page =
                             pdfDocument.startPage(
@@ -675,8 +1205,10 @@ class ImageToPdfActivity : AppCompatActivity() {
                             RectF(
                                 left,
                                 top,
-                                left + imageWidth,
-                                top + imageHeight
+                                left +
+                                        imageWidth,
+                                top +
+                                        imageHeight
                             )
 
                         page.canvas.drawBitmap(
@@ -708,12 +1240,9 @@ class ImageToPdfActivity : AppCompatActivity() {
                     }
                 }
 
-                contentResolver
-                    .openOutputStream(
-                        outputUri,
-                        "w"
-                    )
-                    ?.use { output ->
+                file
+                    .outputStream()
+                    .use { output ->
 
                         pdfDocument.writeTo(
                             output
@@ -721,10 +1250,6 @@ class ImageToPdfActivity : AppCompatActivity() {
 
                         output.flush()
                     }
-                    ?: throw
-                    IllegalStateException(
-                        "Не удалось открыть PDF для записи"
-                    )
 
             } finally {
 
@@ -733,86 +1258,37 @@ class ImageToPdfActivity : AppCompatActivity() {
         }
     }
 
-    private fun loadBitmapWithCorrectOrientation(
-        uri: Uri,
-        manualRotation: Int
-    ): Bitmap? {
+    private suspend fun copyFileToOutput(
+        file: File,
+        outputUri: Uri
+    ) {
 
-        val bitmap =
-            decodeSampledBitmap(uri)
-                ?: return null
-
-        val exifRotation =
-            try {
-
-                contentResolver
-                    .openInputStream(uri)
-                    ?.use { input ->
-
-                        ExifInterface(input)
-                            .rotationDegrees
-                    }
-                    ?: 0
-
-            } catch (_: Exception) {
-
-                0
-            }
-
-        val totalRotation =
-            (
-                    exifRotation +
-                            manualRotation
-                    ) % 360
-
-        if (totalRotation == 0) {
-
-            return bitmap
-        }
-
-        val matrix =
-            Matrix().apply {
-
-                postRotate(
-                    totalRotation.toFloat()
-                )
-            }
-
-        val rotatedBitmap =
-            Bitmap.createBitmap(
-                bitmap,
-                0,
-                0,
-                bitmap.width,
-                bitmap.height,
-                matrix,
-                true
-            )
-
-        if (
-            rotatedBitmap !== bitmap
+        withContext(
+            Dispatchers.IO
         ) {
 
-            bitmap.recycle()
+            contentResolver
+                .openOutputStream(
+                    outputUri,
+                    "w"
+                )
+                ?.use { output ->
+
+                    file.inputStream()
+                        .use { input ->
+
+                            input.copyTo(
+                                output
+                            )
+                        }
+
+                    output.flush()
+                }
+                ?: throw
+                IllegalStateException(
+                    "Не удалось сохранить PDF"
+                )
         }
-
-        return rotatedBitmap
-    }
-
-    private fun updateImagesCount() {
-
-        selectedImagesText.text =
-            if (
-                viewModel.selectedImages.isEmpty()
-            ) {
-
-                "Изображения не выбраны"
-
-            } else {
-
-                "Выбрано изображений: " +
-                        viewModel.selectedImages.size
-            }
     }
 
     /*
@@ -832,11 +1308,13 @@ class ImageToPdfActivity : AppCompatActivity() {
                 NotificationChannel(
                     PDF_CHANNEL_ID,
                     "Создание PDF",
-                    NotificationManager.IMPORTANCE_LOW
+                    NotificationManager
+                        .IMPORTANCE_LOW
                 ).apply {
 
                     description =
-                        "Прогресс преобразования изображений в PDF"
+                        "Прогресс преобразования " +
+                                "изображений в PDF"
                 }
 
             val manager =
@@ -857,12 +1335,15 @@ class ImageToPdfActivity : AppCompatActivity() {
             Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(
                 this,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) != PackageManager.PERMISSION_GRANTED
+                Manifest.permission
+                    .POST_NOTIFICATIONS
+            ) !=
+            PackageManager.PERMISSION_GRANTED
         ) {
 
             notificationPermissionLauncher.launch(
-                Manifest.permission.POST_NOTIFICATIONS
+                Manifest.permission
+                    .POST_NOTIFICATIONS
             )
         }
     }
@@ -875,8 +1356,10 @@ class ImageToPdfActivity : AppCompatActivity() {
             Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(
                 this,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) != PackageManager.PERMISSION_GRANTED
+                Manifest.permission
+                    .POST_NOTIFICATIONS
+            ) !=
+            PackageManager.PERMISSION_GRANTED
         ) {
 
             return false
@@ -913,7 +1396,8 @@ class ImageToPdfActivity : AppCompatActivity() {
     @SuppressLint("MissingPermission")
     private fun showProgressNotification(
         current: Int,
-        total: Int
+        total: Int,
+        stage: String
     ) {
 
         if (!canShowNotifications()) {
@@ -932,7 +1416,7 @@ class ImageToPdfActivity : AppCompatActivity() {
                     "Создание PDF"
                 )
                 .setContentText(
-                    "$current из $total изображений"
+                    "$stage • $current из $total"
                 )
                 .setProgress(
                     total,
@@ -940,14 +1424,11 @@ class ImageToPdfActivity : AppCompatActivity() {
                     false
                 )
                 .setCategory(
-                    NotificationCompat.CATEGORY_PROGRESS
+                    NotificationCompat
+                        .CATEGORY_PROGRESS
                 )
-                .setOnlyAlertOnce(
-                    true
-                )
-                .setOngoing(
-                    true
-                )
+                .setOnlyAlertOnce(true)
+                .setOngoing(true)
                 .setContentIntent(
                     createNotificationPendingIntent()
                 )
@@ -963,7 +1444,8 @@ class ImageToPdfActivity : AppCompatActivity() {
 
     @SuppressLint("MissingPermission")
     private fun showFinishedNotification(
-        total: Int
+        total: Int,
+        sizeText: String
     ) {
 
         if (!canShowNotifications()) {
@@ -982,19 +1464,15 @@ class ImageToPdfActivity : AppCompatActivity() {
                     "PDF создан"
                 )
                 .setContentText(
-                    "Обработано изображений: $total"
+                    "$total страниц • $sizeText"
                 )
                 .setProgress(
                     0,
                     0,
                     false
                 )
-                .setOngoing(
-                    false
-                )
-                .setAutoCancel(
-                    true
-                )
+                .setOngoing(false)
+                .setAutoCancel(true)
                 .setContentIntent(
                     createNotificationPendingIntent()
                 )
@@ -1029,12 +1507,8 @@ class ImageToPdfActivity : AppCompatActivity() {
                 .setContentText(
                     "Не удалось завершить преобразование"
                 )
-                .setOngoing(
-                    false
-                )
-                .setAutoCancel(
-                    true
-                )
+                .setOngoing(false)
+                .setAutoCancel(true)
                 .setContentIntent(
                     createNotificationPendingIntent()
                 )

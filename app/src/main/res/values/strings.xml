@@ -1,3 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+
 <resources>
-    <string name="app_name">Convector files</string>
+
+    <string name="app_name">Convectorfiles</string>
+
+    <!-- Bottom navigation -->
+
+    <string name="nav_conversions">Преобразования</string>
+    <string name="nav_history">История</string>
+    <string name="nav_settings">Настройки</string>
+
+    <!-- Conversions -->
+
+    <string name="conversions_subtitle">
+        Локальное преобразование файлов
+    </string>
+
+    <string name="image_to_pdf">
+        Изображения → PDF
+    </string>
+
+    <string name="image_to_pdf_description">
+        Объединение изображений в PDF
+    </string>
+
+    <string name="pdf_to_images">
+        PDF → изображения
+    </string>
+
+    <string name="pdf_to_images_description">
+        Извлечение страниц в PNG или JPEG
+    </string>
+
+    <!-- History -->
+
+    <string name="history_title">
+        История преобразований
+    </string>
+
+    <string name="coming_soon">
+        Появится позже
+    </string>
+
+    <!-- Settings -->
+
+    <string name="settings_title">
+        Настройки
+    </string>
+
+    <string name="theme_title">
+        Тема
+    </string>
+
+    <string name="theme_description">
+        Выберите оформление приложения
+    </string>
+
+    <string name="theme_system">
+        Как в системе
+    </string>
+
+    <string name="theme_light">
+        Светлая
+    </string>
+
+    <string name="theme_dark">
+        Тёмная
+    </string>
+
+    <string name="language_title">
+        Язык
+    </string>
+
+    <string name="language_description">
+        Язык интерфейса приложения
+    </string>
+
+    <string name="language_dialog_title">
+        Язык приложения
+    </string>
+
+    <string name="language_system">
+        Как в системе
+    </string>
+
+    <string name="language_russian">
+        Русский
+    </string>
+
+    <string name="language_english">
+        English
+    </string>
+
+    <string name="cancel">
+        Отмена
+    </string>
+
 </resources>
