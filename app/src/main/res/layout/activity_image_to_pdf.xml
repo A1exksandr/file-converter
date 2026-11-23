@@ -44,6 +44,15 @@
                 android:layout_marginTop="20dp"
                 android:text="Добавить изображения" />
 
+            <Button
+                android:id="@+id/clearImagesButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Очистить все"
+                android:enabled="false"
+                />
+
             <TextView
                 android:id="@+id/selectedImagesText"
                 android:layout_width="wrap_content"

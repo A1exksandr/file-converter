@@ -9,16 +9,25 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.alexender.fileconverter.model.SelectedImage
+import android.graphics.BitmapFactory
+import androidx.lifecycle.LifecycleCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ImageAdapter(
     private val images: MutableList<SelectedImage>,
     private val onDeleteClick: (Int) -> Unit,
-    private val onRotateClick: (Int) -> Unit
+    private val onRotateClick: (Int) -> Unit,
+    private val scope: LifecycleCoroutineScope
 ) : RecyclerView.Adapter<ImageAdapter.ImageViewHolder>() {
 
     class ImageViewHolder(
         view: View
     ) : RecyclerView.ViewHolder(view) {
+
+        var previewJob: Job ?= null
 
         val imagePreview: ImageView =
             view.findViewById(
@@ -66,6 +75,8 @@ class ImageAdapter(
         val image =
             images[position]
 
+        val imageUri = image.uri
+
         holder.imagePreview
             .setImageURI(image.uri)
 
@@ -109,9 +120,51 @@ class ImageAdapter(
                     )
                 }
             }
+
+        holder.previewJob?.cancel()
+        holder.imagePreview.setImageDrawable(null)
+
+        holder.previewJob = scope.launch {
+            val bitmap = withContext(Dispatchers.IO){
+                val resolver = holder.itemView.context.contentResolver
+
+                val options = BitmapFactory.Options().apply {
+                    inJustDecodeBounds = true
+                }
+
+                resolver.openInputStream(image.uri)?.use{
+                    BitmapFactory.decodeStream(it, null, options)
+                }
+
+                var sample = 1
+
+                while (
+                    options.outWidth / sample > 200 ||
+                    options.outHeight / sample > 200
+                ){
+                    sample *= 2
+                }
+
+                val decorateOptions = BitmapFactory.Options().apply{
+                    inSampleSize = sample
+                }
+
+                resolver.openInputStream(image.uri)?.use{
+                    BitmapFactory.decodeStream(it, null, decorateOptions)
+                }
+            }
+            holder.imagePreview.setImageBitmap(bitmap)
+        }
     }
 
     override fun getItemCount(): Int {
         return images.size
+    }
+
+    override fun onViewRecycled(holder: ImageViewHolder) {
+        holder.previewJob?.cancel()
+        holder.previewJob = null
+        holder.imagePreview.setImageDrawable(null)
+        super.onViewRecycled(holder)
     }
 }

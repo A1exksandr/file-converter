@@ -19,6 +19,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.ProgressBar
 import android.widget.RadioGroup
 import android.widget.TextView
@@ -41,6 +42,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import org.json.JSONArray
+import org.json.JSONObject
+import androidx.appcompat.app.AlertDialog
 
 class ImageToPdfActivity : AppCompatActivity() {
 
@@ -112,6 +116,34 @@ class ImageToPdfActivity : AppCompatActivity() {
     private lateinit var imageAdapter: ImageAdapter
 
     private val viewModel: ImageToPdfViewModel by viewModels()
+
+    private lateinit var clearImageButton: Button
+
+    private val sessionPrefs by lazy{
+        getSharedPreferences(
+            "convectorfiles_session",
+            MODE_PRIVATE
+        )
+    }
+
+    private fun saveSession(){
+        val imagesJson = JSONArray()
+
+        viewModel.selectedImages.forEach {
+            image -> val item = JSONObject().apply {
+                put("uri", image.uri.toString())
+                put("rotation", image.rotation)
+        }
+            imagesJson.put(item)
+        }
+
+        sessionPrefs.edit()
+            .putString("images", imagesJson.toString())
+            .putString("pdfName", pdfNameEditText.text.toString())
+            .putInt("orientation", orientationRadioGroup.checkedRadioButtonId)
+            .putInt("quality", qualityRadioGroup.checkedRadioButtonId)
+            .apply()
+    }
 
     private val notificationPermissionLauncher =
         registerForActivityResult(
@@ -281,6 +313,7 @@ class ImageToPdfActivity : AppCompatActivity() {
             ImageAdapter(
                 images =
                     viewModel.selectedImages,
+                scope = lifecycleScope,
 
                 onDeleteClick = { position ->
 
