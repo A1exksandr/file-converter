@@ -19,7 +19,6 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
-import android.widget.ImageButton
 import android.widget.ProgressBar
 import android.widget.RadioGroup
 import android.widget.TextView
@@ -44,7 +43,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
-import androidx.appcompat.app.AlertDialog
 
 class ImageToPdfActivity : AppCompatActivity() {
 
@@ -119,30 +117,75 @@ class ImageToPdfActivity : AppCompatActivity() {
 
     private lateinit var clearImageButton: Button
 
-    private val sessionPrefs by lazy{
-        getSharedPreferences(
-            "convectorfiles_session",
-            MODE_PRIVATE
-        )
+    private val sessionPrefs by lazy {
+        getSharedPreferences("convectorfiles_session", MODE_PRIVATE)
     }
 
-    private fun saveSession(){
+    private fun saveSession() {
+        // Persist image URIs, custom rotations and PDF settings.
         val imagesJson = JSONArray()
-
-        viewModel.selectedImages.forEach {
-            image -> val item = JSONObject().apply {
+        viewModel.selectedImages.forEach { image ->
+            imagesJson.put(JSONObject().apply {
                 put("uri", image.uri.toString())
                 put("rotation", image.rotation)
+            })
         }
-            imagesJson.put(item)
-        }
-
         sessionPrefs.edit()
             .putString("images", imagesJson.toString())
             .putString("pdfName", pdfNameEditText.text.toString())
             .putInt("orientation", orientationRadioGroup.checkedRadioButtonId)
             .putInt("quality", qualityRadioGroup.checkedRadioButtonId)
             .apply()
+    }
+
+    private fun restoreSession() {
+        // ViewModel survives configuration changes. Do not duplicate its list.
+        if (viewModel.selectedImages.isEmpty()) {
+            val raw = sessionPrefs.getString("images", "[]") ?: "[]"
+            try {
+                val array = JSONArray(raw)
+                for (i in 0 until array.length()) {
+                    val item = array.getJSONObject(i)
+                    val uri = Uri.parse(item.getString("uri"))
+                    // A persisted grant may be revoked if the source is removed.
+                    val accessible = try {
+                        contentResolver.openInputStream(uri)?.use { true } ?: false
+                    } catch (_: Exception) {
+                        false
+                    }
+                    if (accessible) {
+                        viewModel.selectedImages.add(
+                            SelectedImage(
+                                uri = uri,
+                                rotation = item.optInt("rotation", 0)
+                            )
+                        )
+                    }
+                }
+            } catch (_: Exception) {
+                viewModel.clearImages()
+            }
+        }
+
+        pdfNameEditText.setText(
+            sessionPrefs.getString("pdfName", "Document") ?: "Document"
+        )
+        orientationRadioGroup.check(
+            sessionPrefs.getInt("orientation", R.id.orientationAuto)
+        )
+        qualityRadioGroup.check(
+            sessionPrefs.getInt("quality", R.id.qualitySend)
+        )
+    }
+
+    override fun onPause() {
+        if (::pdfNameEditText.isInitialized &&
+            ::orientationRadioGroup.isInitialized &&
+            ::qualityRadioGroup.isInitialized
+        ) {
+            saveSession()
+        }
+        super.onPause()
     }
 
     private val notificationPermissionLauncher =
@@ -157,17 +200,24 @@ class ImageToPdfActivity : AppCompatActivity() {
 
     private val selectImagesLauncher =
         registerForActivityResult(
-            ActivityResultContracts.GetMultipleContents()
+            ActivityResultContracts.OpenMultipleDocuments()
         ) { uris ->
-
             if (uris.isNotEmpty()) {
-
+                uris.forEach { uri ->
+                    try {
+                        contentResolver.takePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    } catch (_: SecurityException) {
+                        // Some document providers do not offer persistable grants.
+                    }
+                }
                 viewModel.addImages(uris)
-
                 imageAdapter.notifyDataSetChanged()
-
                 updateImagesCount()
                 updateRecyclerViewHeight()
+                saveSession()
             }
         }
 
@@ -253,12 +303,22 @@ class ImageToPdfActivity : AppCompatActivity() {
                 R.id.imagesRecyclerView
             )
 
+        restoreSession()
         setupRecyclerView()
+
+        clearImageButton = findViewById(R.id.clearImagesButton)
+        clearImageButton.setOnClickListener {
+            viewModel.clearImages()
+            imageAdapter.notifyDataSetChanged()
+            updateImagesCount()
+            updateRecyclerViewHeight()
+            saveSession()
+        }
 
         selectImagesButton.setOnClickListener {
 
             selectImagesLauncher.launch(
-                "image/*"
+                arrayOf("image/*")
             )
         }
 
@@ -327,6 +387,7 @@ class ImageToPdfActivity : AppCompatActivity() {
 
                     updateImagesCount()
                     updateRecyclerViewHeight()
+                    saveSession()
                 },
 
                 onRotateClick = { position ->
@@ -338,6 +399,7 @@ class ImageToPdfActivity : AppCompatActivity() {
                     imageAdapter.notifyItemChanged(
                         position
                     )
+                    saveSession()
                 }
             )
 
@@ -386,6 +448,7 @@ class ImageToPdfActivity : AppCompatActivity() {
                             fromPosition,
                             toPosition
                         )
+                        saveSession()
 
                         return true
                     }

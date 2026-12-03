@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -31,7 +30,7 @@
             android:paddingBottom="32dp">
 
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:alpha="0.7"
                 android:text="Объедините выбранные изображения в один PDF"
@@ -44,19 +43,10 @@
                 android:layout_marginTop="20dp"
                 android:text="Добавить изображения" />
 
-            <Button
-                android:id="@+id/clearImagesButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Очистить все"
-                android:enabled="false"
-                />
-
             <TextView
                 android:id="@+id/selectedImagesText"
-                android:layout_width="wrap_content"
-                android:layout_height="41dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="6dp"
                 android:text="Изображения не выбраны"
@@ -69,6 +59,13 @@
                 android:layout_marginTop="4dp"
                 android:nestedScrollingEnabled="true" />
 
+            <Button
+                android:id="@+id/clearImagesButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Очистить всё" />
+
             <EditText
                 android:id="@+id/pdfNameEditText"
                 android:layout_width="match_parent"
@@ -79,8 +76,6 @@
                 android:inputType="text"
                 android:maxLines="1"
                 android:text="Document" />
-
-            <!-- Ориентация -->
 
             <TextView
                 android:layout_width="wrap_content"
@@ -117,8 +112,6 @@
                     android:text="Альбомная" />
 
             </RadioGroup>
-
-            <!-- Качество -->
 
             <TextView
                 android:layout_width="wrap_content"
@@ -161,7 +154,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:alpha="0.65"
-                android:text="В режиме «до 10 МБ» приложение автоматически уменьшает разрешение изображений, пока PDF не станет достаточно компактным."
+                android:text="Режим «до 10 МБ» подбирает разрешение изображений и проверяет итоговый размер PDF."
                 android:textSize="12sp" />
 
             <Button
@@ -170,8 +163,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:text="Создать PDF" />
-
-            <!-- Прогресс -->
 
             <LinearLayout
                 android:id="@+id/progressContainer"
@@ -183,7 +174,7 @@
 
                 <TextView
                     android:id="@+id/progressText"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Подготовка PDF..."
                     android:textSize="14sp" />
@@ -201,7 +192,5 @@
             </LinearLayout>
 
         </LinearLayout>
-
     </androidx.core.widget.NestedScrollView>
-
 </LinearLayout>
