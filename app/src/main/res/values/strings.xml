@@ -96,4 +96,48 @@
         Отмена
     </string>
 
+    <!-- Images to PDF -->
+
+    <string name="pdf_intro">Объедините выбранные изображения в один PDF</string>
+    <string name="add_images">Добавить изображения</string>
+    <string name="no_images_selected">Изображения не выбраны</string>
+    <string name="selected_images_count">Выбрано изображений: %1$d</string>
+    <string name="clear_all">Очистить всё</string>
+    <string name="pdf_name">Имя PDF</string>
+    <string name="page_orientation">Ориентация страниц</string>
+    <string name="orientation_auto">Автоматически</string>
+    <string name="orientation_portrait">Портретная</string>
+    <string name="orientation_landscape">Альбомная</string>
+    <string name="pdf_quality">Качество PDF</string>
+    <string name="quality_send">Для отправки — до 10 МБ</string>
+    <string name="quality_balanced">Баланс</string>
+    <string name="quality_maximum">Максимальное качество</string>
+    <string name="quality_description">Режим «до 10 МБ» подбирает разрешение изображений и проверяет итоговый размер PDF.</string>
+    <string name="create_pdf">Создать PDF</string>
+    <string name="preparing_pdf">Подготовка PDF...</string>
+
+    <!-- PDF to Images -->
+
+    <string name="source_file">Исходный файл</string>
+    <string name="no_pdf_selected">PDF-файл не выбран</string>
+    <string name="select_pdf">Выбрать PDF</string>
+    <string name="pages">Страницы</string>
+    <string name="page_count">Количество страниц: %1$d</string>
+    <string name="page_count_unknown">Количество страниц: —</string>
+    <string name="page_numbers">Номера страниц</string>
+    <string name="page_numbers_hint">Например: 1, 3, 5-8</string>
+    <string name="image_format">Формат изображений</string>
+    <string name="convert_pages">Преобразовать страницы</string>
+    <string name="default_pdf_name">Document</string>
+
+
+    <!-- История преобразований -->
+    <string name="history_empty">История пока пуста.\nСоздайте PDF или преобразуйте его страницы в изображения.</string>
+    <string name="clear_history">Очистить историю</string>
+    <string name="clear_history_confirmation">Удалить все записи истории? Созданные PDF и изображения останутся на устройстве.</string>
+    <string name="history_size_mb">Размер: %1$.1f МБ</string>
+    <string name="history_size_unknown">Размер неизвестен</string>
+    <string name="history_load_error">Не удалось загрузить историю</string>
+    <string name="history_clear_error">Не удалось очистить историю</string>
+
 </resources>

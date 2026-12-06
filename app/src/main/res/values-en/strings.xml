@@ -96,4 +96,48 @@
         Cancel
     </string>
 
+    <!-- Images to PDF -->
+
+    <string name="pdf_intro">Combine selected images into one PDF</string>
+    <string name="add_images">Add images</string>
+    <string name="no_images_selected">No images selected</string>
+    <string name="selected_images_count">Images selected: %1$d</string>
+    <string name="clear_all">Clear all</string>
+    <string name="pdf_name">PDF name</string>
+    <string name="page_orientation">Page orientation</string>
+    <string name="orientation_auto">Automatic</string>
+    <string name="orientation_portrait">Portrait</string>
+    <string name="orientation_landscape">Landscape</string>
+    <string name="pdf_quality">PDF quality</string>
+    <string name="quality_send">For sharing — under 10 MB</string>
+    <string name="quality_balanced">Balanced</string>
+    <string name="quality_maximum">Maximum quality</string>
+    <string name="quality_description">The under 10 MB mode adjusts image resolution and checks the final PDF size.</string>
+    <string name="create_pdf">Create PDF</string>
+    <string name="preparing_pdf">Preparing PDF...</string>
+
+    <!-- PDF to Images -->
+
+    <string name="source_file">Source file</string>
+    <string name="no_pdf_selected">No PDF selected</string>
+    <string name="select_pdf">Select PDF</string>
+    <string name="pages">Pages</string>
+    <string name="page_count">Page count: %1$d</string>
+    <string name="page_count_unknown">Page count: —</string>
+    <string name="page_numbers">Page numbers</string>
+    <string name="page_numbers_hint">Example: 1, 3, 5-8</string>
+    <string name="image_format">Image format</string>
+    <string name="convert_pages">Convert pages</string>
+    <string name="default_pdf_name">Document</string>
+
+
+    <!-- Conversion history -->
+    <string name="history_empty">Your history is empty.\nCreate a PDF or convert its pages into images.</string>
+    <string name="clear_history">Clear history</string>
+    <string name="clear_history_confirmation">Delete all history records? Your PDF and image files will remain on the device.</string>
+    <string name="history_size_mb">Size: %1$.1f MB</string>
+    <string name="history_size_unknown">Size unknown</string>
+    <string name="history_load_error">Could not load history</string>
+    <string name="history_clear_error">Could not clear history</string>
+
 </resources>

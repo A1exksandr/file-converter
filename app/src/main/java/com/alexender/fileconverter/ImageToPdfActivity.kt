@@ -43,6 +43,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
+import com.alexender.fileconverter.data.ConversionHistoryRecorder
 
 class ImageToPdfActivity : AppCompatActivity() {
 
@@ -860,6 +861,14 @@ class ImageToPdfActivity : AppCompatActivity() {
                             )
                         }
                     )
+
+                ConversionHistoryRecorder(
+                    applicationContext
+                ).recordPdf(
+                    fileName = pdfNameEditText.text.toString().trim() + ".pdf",
+                    outputUri = outputUri,
+                    sizeBytes = result.sizeBytes
+                )
 
                 val sizeMb =
                     result.sizeBytes /

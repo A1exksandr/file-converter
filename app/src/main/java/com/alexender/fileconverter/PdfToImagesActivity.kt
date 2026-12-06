@@ -20,6 +20,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.appbar.MaterialToolbar
+import com.alexender.fileconverter.data.ConversionHistoryRecorder
 
 class PdfToImagesActivity : AppCompatActivity() {
 
@@ -531,6 +532,12 @@ class PdfToImagesActivity : AppCompatActivity() {
 
             throw e
         }
+        ConversionHistoryRecorder(
+            applicationContext
+        ).recordImage(
+            fileName = fileName,
+            outputUri = imageUri
+        )
     }
 
     private fun getPdfPageCount(
