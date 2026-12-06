@@ -1,5 +1,4 @@
-
-package com.alexender.fileconverter.adapter
+package com.alexender.fileconverter.adapters
 
 import android.view.LayoutInflater
 import android.view.View

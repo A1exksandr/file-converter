@@ -9,7 +9,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.alexender.fileconverter.R
-import com.alexender.fileconverter.adapter.ConversionHistoryAdapter
+import com.alexender.fileconverter.adapters.ConversionHistoryAdapter
 import com.alexender.fileconverter.data.ConversionDatabaseHelper
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder

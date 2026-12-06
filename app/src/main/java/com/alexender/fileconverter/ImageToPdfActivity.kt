@@ -9,6 +9,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.view.ViewGroup
+import com.alexender.fileconverter.util.SystemBarsHelper
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.RectF
@@ -34,6 +36,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.alexender.fileconverter.adapters.ImageAdapter
 import com.alexender.fileconverter.model.SelectedImage
 import com.alexender.fileconverter.viewmodel.ImageToPdfViewModel
 import com.google.android.material.appbar.MaterialToolbar
@@ -253,6 +256,11 @@ class ImageToPdfActivity : AppCompatActivity() {
         toolbar.setNavigationOnClickListener {
             finish()
         }
+        val rootView = findViewById<ViewGroup>(
+            android.R.id.content
+        ).getChildAt(0)
+
+        SystemBarsHelper.applyConverterInsets(rootView)
 
         selectImagesButton =
             findViewById(

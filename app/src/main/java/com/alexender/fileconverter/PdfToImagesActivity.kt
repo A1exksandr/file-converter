@@ -21,6 +21,8 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.appbar.MaterialToolbar
 import com.alexender.fileconverter.data.ConversionHistoryRecorder
+import android.view.ViewGroup
+import com.alexender.fileconverter.util.SystemBarsHelper
 
 class PdfToImagesActivity : AppCompatActivity() {
 
@@ -87,6 +89,11 @@ class PdfToImagesActivity : AppCompatActivity() {
                 arrayOf("application/pdf")
             )
         }
+        val rootView = findViewById<ViewGroup>(
+            android.R.id.content
+        ).getChildAt(0)
+
+        SystemBarsHelper.applyConverterInsets(rootView)
 
         convertPdfButton.setOnClickListener {
 

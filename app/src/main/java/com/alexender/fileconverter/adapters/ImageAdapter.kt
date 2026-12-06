@@ -1,5 +1,6 @@
-package com.alexender.fileconverter
+package com.alexender.fileconverter.adapters
 
+import android.graphics.BitmapFactory
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -7,10 +8,10 @@ import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
-import androidx.recyclerview.widget.RecyclerView
-import com.alexender.fileconverter.model.SelectedImage
-import android.graphics.BitmapFactory
 import androidx.lifecycle.LifecycleCoroutineScope
+import androidx.recyclerview.widget.RecyclerView
+import com.alexender.fileconverter.R
+import com.alexender.fileconverter.model.SelectedImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -27,7 +28,7 @@ class ImageAdapter(
         view: View
     ) : RecyclerView.ViewHolder(view) {
 
-        var previewJob: Job ?= null
+        var previewJob: Job?= null
 
         val imagePreview: ImageView =
             view.findViewById(
@@ -125,14 +126,14 @@ class ImageAdapter(
         holder.imagePreview.setImageDrawable(null)
 
         holder.previewJob = scope.launch {
-            val bitmap = withContext(Dispatchers.IO){
+            val bitmap = withContext(Dispatchers.IO) {
                 val resolver = holder.itemView.context.contentResolver
 
                 val options = BitmapFactory.Options().apply {
                     inJustDecodeBounds = true
                 }
 
-                resolver.openInputStream(image.uri)?.use{
+                resolver.openInputStream(image.uri)?.use {
                     BitmapFactory.decodeStream(it, null, options)
                 }
 
@@ -141,15 +142,15 @@ class ImageAdapter(
                 while (
                     options.outWidth / sample > 200 ||
                     options.outHeight / sample > 200
-                ){
+                ) {
                     sample *= 2
                 }
 
-                val decorateOptions = BitmapFactory.Options().apply{
+                val decorateOptions = BitmapFactory.Options().apply {
                     inSampleSize = sample
                 }
 
-                resolver.openInputStream(image.uri)?.use{
+                resolver.openInputStream(image.uri)?.use {
                     BitmapFactory.decodeStream(it, null, decorateOptions)
                 }
             }

@@ -1,68 +1,52 @@
+
 package com.alexender.fileconverter
 
 import android.os.Bundle
+import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
+import com.alexender.fileconverter.util.SystemBarsHelper
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainActivity : AppCompatActivity() {
 
-    override fun onCreate(
-        savedInstanceState: Bundle?
-    ) {
+    override fun onCreate(savedInstanceState: Bundle?) {
 
-        /*
-         * Загружаем сохранённую тему
-         * до создания Activity.
-         */
-        val preferences =
-            getSharedPreferences(
-                "convectorfiles_settings",
-                MODE_PRIVATE
-            )
+        val preferences = getSharedPreferences(
+            "convectorfiles_settings",
+            MODE_PRIVATE
+        )
 
-        when (
-            preferences.getString(
-                "theme",
-                "system"
-            )
+        val themeMode = when (
+            preferences.getString("theme", "system")
         ) {
-
-            "light" -> {
-                AppCompatDelegate.setDefaultNightMode(
-                    AppCompatDelegate.MODE_NIGHT_NO
-                )
-            }
-
-            "dark" -> {
-                AppCompatDelegate.setDefaultNightMode(
-                    AppCompatDelegate.MODE_NIGHT_YES
-                )
-            }
-
-            else -> {
-                AppCompatDelegate.setDefaultNightMode(
-                    AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-                )
-            }
+            "light" -> AppCompatDelegate.MODE_NIGHT_NO
+            "dark" -> AppCompatDelegate.MODE_NIGHT_YES
+            else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
         }
+
+        AppCompatDelegate.setDefaultNightMode(themeMode)
 
         super.onCreate(savedInstanceState)
 
-        setContentView(
-            R.layout.activity_main
-        )
+        setContentView(R.layout.activity_main)
 
-        val navHostFragment =
-            supportFragmentManager
-                .findFragmentById(
-                    R.id.navHostFragment
-                ) as NavHostFragment
+        // Отступ только сверху.
+        // Снизу дополнительный отступ не нужен.
+        val rootView = findViewById<ViewGroup>(
+            android.R.id.content
+        ).getChildAt(0)
 
-        val navController =
-            navHostFragment.navController
+        SystemBarsHelper.applyMainInsets(rootView)
+
+        val navHostFragment = supportFragmentManager
+            .findFragmentById(
+                R.id.navHostFragment
+            ) as NavHostFragment
+
+        val navController = navHostFragment.navController
 
         val bottomNavigation =
             findViewById<BottomNavigationView>(
