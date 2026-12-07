@@ -129,6 +129,8 @@
     <string name="image_format">Формат изображений</string>
     <string name="convert_pages">Преобразовать страницы</string>
     <string name="default_pdf_name">Document</string>
+    <string name="take_photo">Сделать фото</string>
+    <string name="camera_launch_error">Не удалось открыть камеру</string>
 
 
     <!-- История преобразований -->

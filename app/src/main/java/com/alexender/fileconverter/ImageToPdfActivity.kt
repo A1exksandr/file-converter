@@ -47,6 +47,7 @@ import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 import com.alexender.fileconverter.data.ConversionHistoryRecorder
+import com.alexender.fileconverter.camera.CameraCaptureManager
 
 class ImageToPdfActivity : AppCompatActivity() {
 
@@ -120,6 +121,7 @@ class ImageToPdfActivity : AppCompatActivity() {
     private val viewModel: ImageToPdfViewModel by viewModels()
 
     private lateinit var clearImageButton: Button
+    private lateinit var cameraManager: CameraCaptureManager
 
     private val sessionPrefs by lazy {
         getSharedPreferences("convectorfiles_session", MODE_PRIVATE)
@@ -315,6 +317,31 @@ class ImageToPdfActivity : AppCompatActivity() {
         restoreSession()
         setupRecyclerView()
 
+        cameraManager = CameraCaptureManager(this) { uri ->
+
+            viewModel.addImages(listOf(uri))
+
+            imageAdapter.notifyDataSetChanged()
+            updateImagesCount()
+            updateRecyclerViewHeight()
+            saveSession()
+        }
+
+        cameraManager.restoreState(savedInstanceState)
+
+        findViewById<Button>(R.id.capturePhotoButton)
+            .setOnClickListener {
+                try {
+                    cameraManager.takePhoto()
+                } catch (e: Exception) {
+                    Toast.makeText(
+                        this,
+                        R.string.camera_launch_error,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+
         clearImageButton = findViewById(R.id.clearImagesButton)
         clearImageButton.setOnClickListener {
             viewModel.clearImages()
@@ -475,6 +502,14 @@ class ImageToPdfActivity : AppCompatActivity() {
             imagesRecyclerView
         )
     }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        if (::cameraManager.isInitialized) {
+            cameraManager.saveState(outState)
+        }
+        super.onSaveInstanceState(outState)
+    }
+
 
     private fun updateRecyclerViewHeight() {
 

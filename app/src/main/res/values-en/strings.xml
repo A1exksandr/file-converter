@@ -115,6 +115,8 @@
     <string name="quality_description">The under 10 MB mode adjusts image resolution and checks the final PDF size.</string>
     <string name="create_pdf">Create PDF</string>
     <string name="preparing_pdf">Preparing PDF...</string>
+    <string name="take_photo">Take photo</string>
+    <string name="camera_launch_error">Could not open camera</string>
 
     <!-- PDF to Images -->
 
